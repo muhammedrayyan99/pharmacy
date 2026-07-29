@@ -3,6 +3,9 @@
 # ==========================================================
 # HMS Pre-Push Hook
 # Blocks direct pushes to protected branches.
+# To Activate This file git config core.hooksPath .githooks
+#Then Test it with git config core.hooksPath
+#It should return .githooks
 # ==========================================================
 
 # Admin bypass

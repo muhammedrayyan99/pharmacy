@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 
 # ==========================================================
+# To Activate This file git config core.hooksPath .githooks
+#Then Test it with git config core.hooksPath
+#It should return .githooks
 # HMS Pre-Commit Hook
 #
 # Checks:
