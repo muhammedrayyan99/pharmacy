@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+
+# ==========================================================
+# HMS Pre-Commit Hook
+#
+# Checks:
+#   ✓ Nothing staged
+#   ✓ Merge conflict markers
+#   ✓ Build artifacts
+#   ✓ Files larger than 5 MB
+#
+# Bypass:
+#   SKIP_HMS_HOOKS=1 git commit
+# ==========================================================
+
+[ "${SKIP_HMS_HOOKS:-0}" = "1" ] && exit 0
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+NC='\033[0m'
+
+FAILED=false
+
+echo ""
+echo "🔍 Running HMS pre-commit checks..."
+
+# ----------------------------------------------------------
+# Nothing staged
+# ----------------------------------------------------------
+if git diff --cached --quiet; then
+    echo -e "${RED}❌ Nothing staged to commit.${NC}"
+    exit 1
+fi
+
+# Staged files
+STAGED=$(git diff --cached --name-only --diff-filter=ACM)
+
+# ----------------------------------------------------------
+# Merge conflict markers
+# ----------------------------------------------------------
+for file in $STAGED; do
+
+    [ -f "$file" ] || continue
+
+    if grep -qE '^(<<<<<<<|=======|>>>>>>>)' "$file"; then
+        echo -e "${RED}❌ Merge conflict markers found:${NC} $file"
+        FAILED=true
+    fi
+
+done
+
+# ----------------------------------------------------------
+# Build artifacts
+# ----------------------------------------------------------
+for file in $STAGED; do
+
+    case "$file" in
+
+        *.dll|*.exe|*.pdb|*.cache|*.AssemblyReference.cache|*.CoreCompileInputs.cache|*.FileListAbsolute.txt|*.suo|*.user)
+
+            echo -e "${RED}❌ Build artifact detected:${NC} $file"
+            FAILED=true
+            ;;
+
+    esac
+
+done
+
+# ----------------------------------------------------------
+# Large files (>5MB)
+# ----------------------------------------------------------
+MAX_SIZE=5242880
+
+for file in $STAGED; do
+
+    [ -f "$file" ] || continue
+
+    SIZE=$(wc -c < "$file")
+
+    if [ "$SIZE" -gt "$MAX_SIZE" ]; then
+
+        echo -e "${RED}❌ File larger than 5 MB:${NC} $file"
+
+        FAILED=true
+
+    fi
+
+done
+
+# ----------------------------------------------------------
+# Result
+# ----------------------------------------------------------
+if $FAILED; then
+
+    echo ""
+    echo -e "${RED}❌ Commit blocked.${NC}"
+    exit 1
+
+fi
+
+echo -e "${GREEN}✅ Pre-commit checks passed.${NC}"
+echo ""
+
+exit 0
